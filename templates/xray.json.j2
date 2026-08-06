@@ -15,10 +15,16 @@
           "email": "default",
           "flow": "xtls-rprx-vision"
         }],
-        "decryption": "none"
+        "decryption": "none",
+        "fallbacks": [
+          {
+            "dest": "@xhttp.sock",
+            "xver": 2
+          }
+        ]
       },
       "streamSettings": {
-        "network": "tcp",
+        "network": "raw",
         "security": "reality",
         "realitySettings": {
           "xver": 1,
@@ -36,10 +42,43 @@
         "enabled": true,
         "destOverride": [
           "http",
-          "tls"
+          "tls",
+          "quic"
         ],
         "routeOnly": true
       }
+    },
+    {
+      "tag": "VLESS XHTTP Reality",
+      "listen": "@xhttp.sock",
+      "protocol": "vless",
+      "settings": {
+        "clients": [
+          {
+            "id": "{{ xray_uuid.stdout}}"
+          }
+        ],
+        "decryption": "none"
+      },
+      "streamSettings": {
+        "network": "xhttp",
+        "xhttpSettings": {
+          "mode": "auto", 
+          "path": "${XRAY_XHTTP_PATH}"
+        },
+		  "sockopt": {
+          "acceptProxyProtocol": true
+        }
+      },
+      "sniffing": {
+         "enabled": true,
+         "destOverride": [
+             "http",
+             "tls",
+             "quic"
+         ],
+         "routeOnly": true
+     }
     }
   ],
   "outbounds": [
@@ -66,8 +105,8 @@
   },
   "dns": {
     "servers": [
-      "1.1.1.1",
-      "8.8.8.8"
+      "https+local://1.1.1.1/dns-query",
+      "https+local://9.9.9.9:5053/dns-query"
     ],
     "queryStrategy": "UseIPv4",
     "disableFallback": false,
