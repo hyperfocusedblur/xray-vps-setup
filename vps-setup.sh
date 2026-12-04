@@ -3,7 +3,7 @@
 set -e
 
 export GIT_BRANCH="main"
-export GIT_REPO="Akiyamov/xray-vps-setup"
+export GIT_REPO="hyperfocusedblur/xray-vps-setup" # PUT akiyamov back if PR merged 
 
 # Check if script started as root
 if [ "$EUID" -ne 0 ]
