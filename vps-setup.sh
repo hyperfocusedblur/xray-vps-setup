@@ -2,7 +2,7 @@
 
 set -e
 
-export GIT_BRANCH="main"
+export GIT_BRANCH="hyperfocusedblur-patch-1"
 export GIT_REPO="hyperfocusedblur/xray-vps-setup" # PUT akiyamov back if PR merged 
 
 # Check if script started as root
