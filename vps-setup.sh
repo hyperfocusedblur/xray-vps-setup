@@ -2,7 +2,7 @@
 
 set -e
 
-export GIT_BRANCH="main"
+export GIT_BRANCH="testing-local-certs"
 export GIT_REPO="hyperfocusedblur/xray-vps-setup" #change if merged to akayamov
 export XRAY_VER="26.11.9"
 
@@ -29,45 +29,49 @@ case "$install_choice" in
   3) export INSTALL_MODE="node" ;;
 esac
 
-# Read domain input
-read -ep "Enter your domain:"$'\n' input_domain
-
-export VLESS_DOMAIN=$(echo $input_domain | idn)
-
-SERVER_IPS=($(hostname -I))
-
-RESOLVED_IP=$(dig +short $VLESS_DOMAIN | tail -n1)
-
-if [ -z "$RESOLVED_IP" ]; then
-  echo "Warning: Domain has no DNS record"
-  read -ep "Are you sure? That domain has no DNS record. If you didn't add that you will have to restart xray and angie by yourself [y/N]"$'\n' prompt_response
-  if [[ "$prompt_response" =~ ^([yY])$ ]]; then
-    echo "Ok, proceeding without DNS verification"
-  else 
-    echo "Come back later"
-    exit 1
-  fi
+if [[ "$GIT_BRANCH" == "testing-local-certs" ]]; then
+  VLESS_DOMAIN="test.local"
 else
-  MATCH_FOUND=false
-  for server_ip in "${SERVER_IPS[@]}"; do
-    if [ "$RESOLVED_IP" == "$server_ip" ]; then
-      MATCH_FOUND=true
-      break
-    fi
-  done
+  # Read domain input
+  read -ep "Enter your domain:"$'\n' input_domain
   
-  if [ "$MATCH_FOUND" = true ]; then
-    echo "✓ DNS record points to this server ($RESOLVED_IP)"
-  else
-    echo "Warning: DNS record exists but points to different IP"
-    echo "  Domain resolves to: $RESOLVED_IP"
-    echo "  This server's IPs: ${SERVER_IPS[*]}"
-    read -ep "Continue anyway? [y/N]"$'\n' prompt_response
+  export VLESS_DOMAIN=$(echo $input_domain | idn)
+  
+  SERVER_IPS=($(hostname -I))
+  
+  RESOLVED_IP=$(dig +short $VLESS_DOMAIN | tail -n1)
+  
+  if [ -z "$RESOLVED_IP" ]; then
+    echo "Warning: Domain has no DNS record"
+    read -ep "Are you sure? That domain has no DNS record. If you didn't add that you will have to restart xray and angie by yourself [y/N]"$'\n' prompt_response
     if [[ "$prompt_response" =~ ^([yY])$ ]]; then
-      echo "Ok, proceeding"
+      echo "Ok, proceeding without DNS verification"
     else 
       echo "Come back later"
       exit 1
+    fi
+  else
+    MATCH_FOUND=false
+    for server_ip in "${SERVER_IPS[@]}"; do
+      if [ "$RESOLVED_IP" == "$server_ip" ]; then
+        MATCH_FOUND=true
+        break
+      fi
+    done
+    
+    if [ "$MATCH_FOUND" = true ]; then
+      echo "✓ DNS record points to this server ($RESOLVED_IP)"
+    else
+      echo "Warning: DNS record exists but points to different IP"
+      echo "  Domain resolves to: $RESOLVED_IP"
+      echo "  This server's IPs: ${SERVER_IPS[*]}"
+      read -ep "Continue anyway? [y/N]"$'\n' prompt_response
+      if [[ "$prompt_response" =~ ^([yY])$ ]]; then
+        echo "Ok, proceeding"
+      else 
+        echo "Come back later"
+        exit 1
+      fi
     fi
   fi
 fi
@@ -145,6 +149,32 @@ if ! command -v docker 2>&1 >/dev/null; then
     podman_install
 fi
 
+prepare_for_test_with_local_ssl(){
+  TEST_DOMAIN="test.local"
+  if [[ ! "$TEST_DOMAIN" == "$VLESS_DOMAIN" ]]; then
+	  echo "VLESS_DOMAIN not setup for testing! Exiting..." && exit 1
+  fi
+
+  DIR="/opt/xray-vps-setup"
+  ANG_DIR="$DIR/angie"
+  mkdir -p "$ANG_DIR/ssl"
+  openssl req -x509 -nodes -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 \
+    -days 365 \
+    -keyout "$ANG_DIR/ssl/test.key" -out "$ANG_DIR/ssl/test.crt" \
+    -subj "/CN=test.local" \
+    -addext "subjectAltName=DNS:$VLESS_DOMAIN,DNS:www.$VLESS_DOMAIN,DNS:*.$VLESS_DOMAIN,IP:127.0.0.1,IP:::1"
+  chmod 600 "$ANG_DIR/ssl/test.key"
+  
+  yq eval \
+  	'.services.angie.volumes += ["./angie/ssl:/etc/angie/ssl:ro"]' -i "$DIR/compose.yml"
+
+  sed -E "s|^([[:space:]]*)ssl_certificate[[:space:]]+[^;]+;|\1ssl_certificate /etc/angie/ssl/test.crt;|" "$ANG_DIR/http.d/20-vless.conf" > "$ANG_DIR/http.d/20-vless.conf"
+  sed -E "s|^([[:space:]]*)ssl_certificate_key[[:space:]]+[^;]+;|\1ssl_certificate /etc/angie/ssl/test.key;|" "$ANG_DIR/http.d/20-vless.conf" > "$ANG_DIR/http.d/20-vless.conf"
+  sed '0,3s/^/#/' "$ANG_DIR/http.d/20-vless.conf" > "$ANG_DIR/http.d/20-vless.conf"
+  sed -E '/^[[:space:]]*acme vless;/s/^([[:space:]]*)/\1#/' "$ANG_DIR/http.d/20-vless.conf" > "$ANG_DIR/http.d/20-vless.conf"
+
+}
+
 # Generate values for XRay
 export SSH_USER=$(grep -E '^[a-z]{4,6}$' /usr/share/dict/words | shuf -n 1)
 export SSH_USER_PASS=$(tr -dc A-Za-z0-9 </dev/urandom | head -c 13; echo)
@@ -177,15 +207,21 @@ xray_setup() {
     unzip -qo /tmp/xray.zip -d /opt/xray-vps-setup/xray-core
     wget -qO- "https://raw.githubusercontent.com/$GIT_REPO/refs/heads/$GIT_BRANCH/templates_for_script/compose-marzban" | envsubst > ./compose.yml
     wget -qO- "https://raw.githubusercontent.com/$GIT_REPO/refs/heads/$GIT_BRANCH/templates_for_script/marzban" | envsubst > ./marzban/.env
-    wget -qO- "https://raw.githubusercontent.com/$GIT_REPO/refs/heads/$GIT_BRANCH/templates_for_script/angie-default" | envsubst '$VLESS_DOMAIN'  > ./angie/http.d/10-default.conf
-    wget -qO- "https://raw.githubusercontent.com/$GIT_REPO/refs/heads/$GIT_BRANCH/templates_for_script/angie-marzban" | envsubst '$VLESS_DOMAIN $MARZBAN_PATH $MARZBAN_SUB_PATH' > ./angie/http.d/20-marzban.conf
+    wget -qO- "https://raw.githubusercontent.com/$GIT_REPO/refs/heads/$GIT_BRANCH/templates_for_script/angie-default"  > ./angie/http.d/10-default.conf
+    wget -qO- "https://raw.githubusercontent.com/$GIT_REPO/refs/heads/$GIT_BRANCH/templates_for_script/angie-marzban" | envsubst '$VLESS_DOMAIN $MARZBAN_PATH $MARZBAN_SUB_PATH' > ./angie/http.d/20-vless.conf
     wget -qO- "https://raw.githubusercontent.com/$GIT_REPO/refs/heads/$GIT_BRANCH/templates_for_script/xray" | envsubst > ./marzban/xray_config.json
+	if [[ "$GIT_BRANCH" == "testing-local-certs" ]]; then
+		prepare_for_test_with_local_ssl
+	fi
   else
     mkdir -p /opt/xray-vps-setup/xray 
 	wget -qO- "https://raw.githubusercontent.com/$GIT_REPO/refs/heads/$GIT_BRANCH/templates_for_script/compose-xray" | envsubst > ./compose.yml
     wget -qO- "https://raw.githubusercontent.com/$GIT_REPO/refs/heads/$GIT_BRANCH/templates_for_script/xray" | envsubst > ./xray/config.json
-    wget -qO- "https://raw.githubusercontent.com/$GIT_REPO/refs/heads/$GIT_BRANCH/templates_for_script/angie-default" | envsubst '$VLESS_DOMAIN'  > ./angie/http.d/10-default.conf
+    wget -qO- "https://raw.githubusercontent.com/$GIT_REPO/refs/heads/$GIT_BRANCH/templates_for_script/angie-default"  > ./angie/http.d/10-default.conf
     wget -qO- "https://raw.githubusercontent.com/$GIT_REPO/refs/heads/$GIT_BRANCH/templates_for_script/angie-vless" | envsubst '$VLESS_DOMAIN'  > ./angie/http.d/20-vless.conf
+	if [[ "$GIT_BRANCH" == "testing-local-certs" ]]; then
+		prepare_for_test_with_local_ssl
+	fi
   fi
 }
 
@@ -204,8 +240,11 @@ node_setup() {
   # Placeholder - will be replaced with panel cert by node_api_setup
   touch ./ssl_client_cert.pem
   wget -qO- "https://raw.githubusercontent.com/$GIT_REPO/refs/heads/$GIT_BRANCH/templates_for_script/compose-node" | envsubst > ./compose.yml
-  wget -qO- "https://raw.githubusercontent.com/$GIT_REPO/refs/heads/$GIT_BRANCH/templates_for_script/angie-default" | envsubst '$VLESS_DOMAIN' > ./angie/http.d/10-default.conf
+  wget -qO- "https://raw.githubusercontent.com/$GIT_REPO/refs/heads/$GIT_BRANCH/templates_for_script/angie-default" > ./angie/http.d/10-default.conf
   wget -qO- "https://raw.githubusercontent.com/$GIT_REPO/refs/heads/$GIT_BRANCH/templates_for_script/angie-vless" | envsubst '$VLESS_DOMAIN' > ./angie/http.d/20-vless.conf
+	if [[ "$GIT_BRANCH" == "testing-local-certs" ]]; then
+		prepare_for_test_with_local_ssl
+	fi
 }
 
 node_api_setup() {
