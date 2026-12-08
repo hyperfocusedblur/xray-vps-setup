@@ -52,6 +52,7 @@
     {
       "tag": "VLESS XHTTP Reality",
       "listen": "@xhttp.sock",
+      "port": 443,
       "protocol": "vless",
       "settings": {
         "clients": [

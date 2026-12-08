@@ -30,7 +30,7 @@ case "$install_choice" in
 esac
 
 if [[ "$GIT_BRANCH" == "testing-local-certs" ]]; then
-  VLESS_DOMAIN="test.local"
+  export VLESS_DOMAIN="test.local"
 else
   # Read domain input
   read -ep "Enter your domain:"$'\n' input_domain
@@ -139,10 +139,13 @@ yq_install() {
   wget "https://github.com/mikefarah/yq/releases/latest/download/yq_linux_$ARCH" -O /usr/bin/yq && chmod +x /usr/bin/yq
 }
 
-yq_install
+if ! command -v yq 2>&1 >/dev/null; then
+	yq_install
+fi
 
 podman_install() {
-  apt install podman-docker docker-compose
+  apt install -y podman-docker docker-compose
+  systemctl enable --now podman.socket
 }
 
 if ! command -v docker 2>&1 >/dev/null; then
@@ -168,11 +171,15 @@ prepare_for_test_with_local_ssl(){
   yq eval \
   	'.services.angie.volumes += ["./angie/ssl:/etc/angie/ssl:ro"]' -i "$DIR/compose.yml"
 
-  sed -E "s|^([[:space:]]*)ssl_certificate[[:space:]]+[^;]+;|\1ssl_certificate /etc/angie/ssl/test.crt;|" "$ANG_DIR/http.d/20-vless.conf" > "$ANG_DIR/http.d/20-vless.conf"
-  sed -E "s|^([[:space:]]*)ssl_certificate_key[[:space:]]+[^;]+;|\1ssl_certificate /etc/angie/ssl/test.key;|" "$ANG_DIR/http.d/20-vless.conf" > "$ANG_DIR/http.d/20-vless.conf"
-  sed '0,3s/^/#/' "$ANG_DIR/http.d/20-vless.conf" > "$ANG_DIR/http.d/20-vless.conf"
-  sed -E '/^[[:space:]]*acme vless;/s/^([[:space:]]*)/\1#/' "$ANG_DIR/http.d/20-vless.conf" > "$ANG_DIR/http.d/20-vless.conf"
-
+  # cursed but at least somewhat readable
+  tmp="$(mktemp)"
+  sed -E \
+    -e '1,3s/^/#/' \
+    -e 's|^([[:space:]]*)ssl_certificate[[:space:]]+[^;]+;|\1ssl_certificate /etc/angie/ssl/test.crt;|' \
+    -e 's|^([[:space:]]*)ssl_certificate_key[[:space:]]+[^;]+;|\1ssl_certificate_key /etc/angie/ssl/test.key;|' \
+    -e '/^[[:space:]]*acme vless;/s/^([[:space:]]*)/\1#/' \
+    "$ANG_DIR/http.d/20-vless.conf" > "$tmp" \
+    && mv "$tmp" "$ANG_DIR/http.d/20-vless.conf"
 }
 
 # Generate values for XRay

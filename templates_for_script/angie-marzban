@@ -4,6 +4,7 @@ acme_client vless https://acme-v02.api.letsencrypt.org/directory;
 
 server {
     listen                  127.0.0.1:8443 ssl default_server;
+    http2                   on;
     ssl_reject_handshake    on;
     ssl_protocols           TLSv1.2 TLSv1.3;
     ssl_session_timeout     1h;
@@ -31,22 +32,25 @@ server {
     resolver                   1.1.1.1 valid=60s;
     resolver_timeout           2s;
 
-	# Marzban panel
+    # Marzban panel
     location ~* /($MARZBAN_PATH|statics|$MARZBAN_SUB_PATH|api|docs|redoc|openapi.json) {
         proxy_pass http://127.0.0.1:8000;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host  $host;
+        proxy_set_header X-Forwarded-Port  $server_port;
     }
-   	# Separate because Marzban uses WebSockets to fetch Xray-core logs
-   	location /api/core/logs {
-   	    proxy_pass http://127.0.0.1:8000;
-   	    proxy_http_version 1.1;
-   	    proxy_set_header Upgrade $http_upgrade;
-   	    proxy_set_header Connection "upgrade";
-   	    proxy_set_header Host $host;
-   	    proxy_read_timeout 3600s;
-   	}
+   # Separate because Marzban uses WebSockets to fetch Xray-core logs
+   location ^~ /api/core/logs {
+       proxy_pass http://127.0.0.1:8000;
+       proxy_http_version 1.1;
+       proxy_set_header Upgrade $http_upgrade;
+       proxy_set_header Connection "upgrade";
+       proxy_set_header Host $host;
+       proxy_read_timeout 3600s;
+   }
 
     location / {
         root /var/www/html;
