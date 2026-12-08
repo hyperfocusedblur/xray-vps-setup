@@ -142,7 +142,7 @@ yq_install() {
 yq_install
 
 podman_install() {
-  apt install podman-docker docker-compose-plugin
+  apt install podman-docker docker-compose
 }
 
 if ! command -v docker 2>&1 >/dev/null; then
