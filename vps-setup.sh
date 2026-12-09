@@ -2,7 +2,7 @@
 
 set -e
 
-export GIT_BRANCH="testing-local-certs"
+export GIT_BRANCH="main"
 export GIT_REPO="hyperfocusedblur/xray-vps-setup" #change if merged to akayamov
 export XRAY_VER="26.11.9"
 
@@ -164,7 +164,7 @@ prepare_for_test_with_local_ssl(){
   openssl req -x509 -nodes -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 \
     -days 365 \
     -keyout "$ANG_DIR/ssl/test.key" -out "$ANG_DIR/ssl/test.crt" \
-    -subj "/CN=test.local" \
+    -subj "/CN=$VLESS_DOMAIN" \
     -addext "subjectAltName=DNS:$VLESS_DOMAIN,DNS:www.$VLESS_DOMAIN,DNS:*.$VLESS_DOMAIN,IP:127.0.0.1,IP:::1"
   chmod 600 "$ANG_DIR/ssl/test.key"
   
