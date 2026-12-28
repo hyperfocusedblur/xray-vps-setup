@@ -3,7 +3,7 @@
 set -e
 
 export GIT_BRANCH="main"
-export GIT_REPO="hyperfocusedblur/xray-vps-setup" #change if merged to akayamov
+export GIT_REPO="hyperfocusedblur/xray-vps-setup"
 export XRAY_VER="26.11.9"
 
 # Check if script started as root
@@ -151,36 +151,6 @@ podman_install() {
 if ! command -v docker 2>&1 >/dev/null; then
     podman_install
 fi
-
-prepare_for_test_with_local_ssl(){
-  TEST_DOMAIN="test.local"
-  if [[ ! "$TEST_DOMAIN" == "$VLESS_DOMAIN" ]]; then
-	  echo "VLESS_DOMAIN not setup for testing! Exiting..." && exit 1
-  fi
-
-  DIR="/opt/xray-vps-setup"
-  ANG_DIR="$DIR/angie"
-  mkdir -p "$ANG_DIR/ssl"
-  openssl req -x509 -nodes -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 \
-    -days 365 \
-    -keyout "$ANG_DIR/ssl/test.key" -out "$ANG_DIR/ssl/test.crt" \
-    -subj "/CN=$VLESS_DOMAIN" \
-    -addext "subjectAltName=DNS:$VLESS_DOMAIN,DNS:www.$VLESS_DOMAIN,DNS:*.$VLESS_DOMAIN,IP:127.0.0.1,IP:::1"
-  chmod 600 "$ANG_DIR/ssl/test.key"
-  
-  yq eval \
-  	'.services.angie.volumes += ["./angie/ssl:/etc/angie/ssl:ro"]' -i "$DIR/compose.yml"
-
-  # cursed but at least somewhat readable
-  tmp="$(mktemp)"
-  sed -E \
-    -e '1,3s/^/#/' \
-    -e 's|^([[:space:]]*)ssl_certificate[[:space:]]+[^;]+;|\1ssl_certificate /etc/angie/ssl/test.crt;|' \
-    -e 's|^([[:space:]]*)ssl_certificate_key[[:space:]]+[^;]+;|\1ssl_certificate_key /etc/angie/ssl/test.key;|' \
-    -e '/^[[:space:]]*acme vless;/s/^([[:space:]]*)/\1#/' \
-    "$ANG_DIR/http.d/20-vless.conf" > "$tmp" \
-    && mv "$tmp" "$ANG_DIR/http.d/20-vless.conf"
-}
 
 # Generate values for XRay
 export SSH_USER=$(grep -E '^[a-z]{4,6}$' /usr/share/dict/words | shuf -n 1)
@@ -573,7 +543,7 @@ Password: $MARZBAN_PASS
 
     final_msg="Clipboard string format:
 Vision: vless://$XRAY_UUID@$VLESS_DOMAIN:443?type=tcp&security=reality&pbk=$XRAY_PBK&fp=chrome&sni=$VLESS_DOMAIN&sid=&spx=%2F&flow=xtls-rprx-vision#Script
-XHTTP: vless://$XRAY_UUID@$VLESS_DOMAIN:443?encryption=none&fp=chrome&host=$VLESS_DOMAIN&mode=packet-up&path=%$XRAY_XHTTP_PATH&pbk=$XRAY_PBK&security=reality&sni=$VLESS_DOMAIN&spx=%2F&type=xhttp#Script
+XHTTP: vless://$XRAY_UUID@$VLESS_DOMAIN:443?encryption=none&fp=chrome&host=$VLESS_DOMAIN&mode=auto&path=%$XRAY_XHTTP_PATH&pbk=$XRAY_PBK&security=reality&sni=$VLESS_DOMAIN&spx=%2F&type=xhttp#Script
 
 
 XRay Vision outbound:

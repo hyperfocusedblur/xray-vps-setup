@@ -1,0 +1,21 @@
+{
+	"outbounds": [
+    {
+      "tag": "warp",
+      "protocol": "wireguard",
+      "settings": {
+        "secretKey": "$WARP_WG_PRIVKEY",
+        "address": [
+          "$WARP_WG_IPV4"
+        ],
+        "peers": [
+          {
+            "endpoint": "engage.cloudflareclient.com:2408",
+            "publicKey": "$WARP_WG_PUBKEY"
+          }
+        ],
+        "reserved": [0,0,0]
+      }
+    }
+  ]
+}
