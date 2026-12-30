@@ -1,7 +1,7 @@
 {
   "routing": {
+    "domainStrategy": "IPIfNonMatch",
     "rules": [
-      "domainStrategy": "IPIfNonMatch"
       {
         "protocol": "bittorrent",
         "outboundTag": "block"
@@ -15,7 +15,29 @@
         "outboundTag": "block"
       },
       {
+      	"ruleTag": "ads",
         "domain": [ "geosite:category-ads" ],
+        "outboundTag": "block"
+      },
+      {
+      	"ruleTag": "ru-domains",
+        "domain": [
+          "geosite:category-ru",
+          "geosite:category-media-ru",
+          "geosite:category-bank-ru",
+          "geosite:category-education-ru",
+          "geosite:category-retail-ru",
+          "geosite:category-ecommerce-ru",
+          "geosite:mailru-group",
+          "geosite:yandex",
+          "geosite:ozon",
+          "geosite:wildberries"
+        ],
+        "outboundTag": "block"
+      },
+      {
+      	"ruleTag": "ru-ips",
+        "ip": [ "geoip:ru" ],
         "outboundTag": "block"
       }
     ]

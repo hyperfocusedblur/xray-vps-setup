@@ -6,13 +6,7 @@
       "port": 443,
       "protocol": "vless",
       "settings": {
-        "clients": [
-          {
-            "id": "$XRAY_UUID",
-            "email": "admin",
-            "flow": "xtls-rprx-vision"
-          }
-        ],
+        "clients": [],
         "decryption": "none",
         "fallbacks": [
           {
@@ -51,12 +45,7 @@
       "port": 443,
       "protocol": "vless",
       "settings": {
-        "clients": [
-          {
-            "id": "$XRAY_UUID",
-            "email": "admin"
-          }
-        ],
+        "clients": [],
         "decryption": "none"
       },
       "streamSettings": {
