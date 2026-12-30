@@ -1,0 +1,6 @@
+{
+  "log": {
+    "dnsLog": false,
+    "loglevel": "error"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "routing": {
+    "rules": [
+      "domainStrategy": "IPIfNonMatch"
+      {
+        "protocol": "bittorrent",
+        "outboundTag": "block"
+      },
+      {
+        "port": 53,
+        "outboundTag": "dns-out"
+      },
+      {
+        "ip": [ "geoip:private" ],
+        "outboundTag": "block"
+      },
+      {
+        "domain": [ "geosite:category-ads" ],
+        "outboundTag": "block"
+      }
+    ]
+  }
+}

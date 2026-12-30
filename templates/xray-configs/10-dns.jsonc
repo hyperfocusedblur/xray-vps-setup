@@ -1,0 +1,12 @@
+{
+ 	"dns": {
+   "tag": "dns-aux",
+   "hosts": {
+			"dns.quad9.net": [ "9.9.9.9", "149.112.112.112" ]
+  },
+   "servers": [
+     "https+local://dns.quad9.net/dns-query",
+     "https+local://1.1.1.1/dns-query"
+   ]
+ }
+}

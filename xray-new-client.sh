@@ -1,5 +1,5 @@
 #!/bin/sh
-set -euo pipefail
+set -eu
 
 DRY_RUN=0
 XRAY_CONFIG=""

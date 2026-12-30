@@ -4,14 +4,14 @@
       "tag": "warp",
       "protocol": "wireguard",
       "settings": {
-        "secretKey": "$WARP_WG_PRIVKEY",
+        "secretKey": "$WARP_WG_PIK",
         "address": [
           "$WARP_WG_IPV4"
         ],
         "peers": [
           {
             "endpoint": "engage.cloudflareclient.com:2408",
-            "publicKey": "$WARP_WG_PUBKEY"
+            "publicKey": "$WARP_WG_PBK"
           }
         ],
         "reserved": [0,0,0]
