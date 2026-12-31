@@ -10,17 +10,24 @@ Usage: $0 [-n|--dry-run] <INBOUND_CONFIG_PATH> <NUM_CLIENTS> [client uuid seed (
   -n, --dry-run   Print the VLESS links without modifying the config or restarting xray.
   -h, --help      Show this help.
 EOF
-  exit
+	exit "${1:-2}"
 }
 
 parse_args() {
-    opts=$(getopt -o nh -l dry-run,help -n "${0##*/}" -- "$@") || exit 1
-    eval set -- "$opts"
+		# Enhandec getopt (GNU/BusyBox) with long options returns 4
+		if getopt -T >/dev/null 2>&1; [ $? = 4 ];then
+			opts=$(getopt -o nh -l dry-run,help -n "${0##*/}" -- "$@") || usage $?
+    	eval set -- "$opts"
+		else
+			# BSD compat
+			opts=$(getopt nh $*) || usage $?
+			set -- $opts
+		fi
 
     while [ $# -gt 0 ]; do
         case $1 in
             -n|--dry-run) DRY_RUN=y ;;
-            -h|--help)    usage ;;
+            -h|--help)    usage 0;;
             --)           shift; break ;;
         esac
         shift
