@@ -20,7 +20,7 @@
         "security": "reality",
         "realitySettings": {
           "xver": 2,
-          "dest": "127.0.0.1:4123",
+          "dest": "127.0.0.1:4124",
           "serverNames": [ 
           	"$VLESS_DOMAIN",
           	"www.$VLESS_DOMAIN"
